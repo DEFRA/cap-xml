@@ -1,29 +1,29 @@
 # Running AWS Lambda Functions
 
-## Step Debugging Is Not Currently Supported
+## Default Configuration
 
-**WARNING** - Step debugging of AWS Lambda functions in the local development environment is **not currently
-supported under Floci**. It was previously possible under LocalStack and was lost when the local development
-environment moved to Floci.
+[The Docker environment variable file](../../../docker/.env) is configured to run Floci hosted AWS Lambda functions without
+debugging support by default.
 
-LocalStack supported a **LAMBDA_DOCKER_FLAGS** environment variable, which this project used to pass
-`-e NODE_OPTIONS=--inspect-brk=0.0.0.0:9229 -p 9229:9229` to each Lambda container so that the Visual Studio Code
-debugger could attach to the standard Node.js debug port. Floci provides no equivalent - it has no mechanism for
-injecting arbitrary Docker flags or environment variables into the containers it spawns for Lambda functions, so
-neither the inspector nor the published debug port can be enabled.
+## Enabling Debug Functionality
 
-Floci also starts a **fresh container for every invocation** (see [Container Lifecycle](#container-lifecycle) below),
-so even if the inspector could be enabled, the debugger would need to reattach on every single request.
+AWS Lambda function debugging is supported when running **outside** of a dev container and can be enabled by:
 
-In the meantime:
+* Uncommenting the **FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS** environment variable in [the development container environment variable file](../../../docker/.env).
+  ```sh
+  FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS="--publish 127.0.0.1:9229:9229"
+  ```
+* Replacing ([Teardown](../dev-container/additional-dev-container-considerations.md#teardown) and recreate) the existing containerised development environment with a new containerised development environment using
+  the revised configuration
+  * **IMPORTANT** - If a new containerised dev environment is not created, remote debugging of Lambda functions will **not** be possible.
 
-* Unit tests can still be debugged with the Visual Studio Code **debug unit tests** configuration.
-* Lambda function behaviour can be inspected at runtime using container logs, for example
-  `docker logs <<LAMBDA-CONTAINER-NAME>>`, and by adding logging to the function under investigation.
+## Re-disabling Debug Functionality
+
+Comment the **FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS** environment variable in [the Docker environment variable file](../../../docker/.env) and replace the containerised development environment as described above.
 
 ## Invoking AWS Lambda Functions
 
-From within the development container, use the AWS CLI (configured with the **AWS_ENDPOINT_URL** environment variable pointing at Floci) to retrieve the identifier of the deployed REST API from the API Gateway. For example, the command below can be used when an initial attempt to create a containerised development environment succeeds (resulting in the creation of one REST API instance)
+Use the AWS CLI (configured with the **AWS_ENDPOINT_URL** environment variable pointing at Floci) to retrieve the identifier of the deployed REST API from the API Gateway. For example, the command below can be used when an initial attempt to create a containerised development environment succeeds (resulting in the creation of one REST API instance)
 
 ```sh
 aws apigateway get-rest-apis | jq -r '.items[0].id'

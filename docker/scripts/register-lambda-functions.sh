@@ -23,7 +23,16 @@ cpx_meteoalarm_api_username=$(echo CPX_METEOALARM_API_USERNAME=$CPX_METEOALARM_A
 cpx_meteoalarm_api_password=$(echo CPX_METEOALARM_API_PASSWORD=$CPX_METEOALARM_API_PASSWORD)
 cpx_meteoalarm_disable=$(echo CPX_METEOALARM_DISABLE=$CPX_METEOALARM_DISABLE)
 node_tls_reject_unauthorized=$(echo NODE_TLS_REJECT_UNAUTHORIZED=$NODE_TLS_REJECT_UNAUTHORIZED)
+
 set -- $cpx_db_username $cpx_db_password $cpx_db_name $cpx_db_host $cpx_agw_url $cpx_redis_host $cpx_redis_port $cpx_redis_tls $cpx_meteoalarm_api_url $cpx_meteoalarm_api_username $cpx_meteoalarm_api_password $node_tls_reject_unauthorized $cpx_meteoalarm_disable
+
+# Only enable the Node inspector when Floci publishes the debug port for Lambda containers.
+case "${FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS:-}" in
+  *9229:9229*)
+    set -- "$@" "NODE_OPTIONS=--inspect-brk=0.0.0.0:9229"
+    ;;
+esac
+
 custom_environment_variables=$(printf '%s,' "$@" | sed 's/,*$//g')
 
 # Create the hot-reload bucket so Floci can serve Lambda code from the local filesystem.
