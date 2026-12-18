@@ -27,11 +27,9 @@ node_tls_reject_unauthorized=$(echo NODE_TLS_REJECT_UNAUTHORIZED=$NODE_TLS_REJEC
 set -- $cpx_db_username $cpx_db_password $cpx_db_name $cpx_db_host $cpx_agw_url $cpx_redis_host $cpx_redis_port $cpx_redis_tls $cpx_meteoalarm_api_url $cpx_meteoalarm_api_username $cpx_meteoalarm_api_password $node_tls_reject_unauthorized $cpx_meteoalarm_disable
 
 # Only enable the Node inspector when Floci publishes the debug port for Lambda containers.
-case "${FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS:-}" in
-  *9229:9229*)
-    set -- "$@" "NODE_OPTIONS=--inspect-brk=0.0.0.0:9229"
-    ;;
-esac
+if printf '%s' "${FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS:-}" | grep -qF "9229:9229"; then
+  set -- "$@" "NODE_OPTIONS=--inspect-brk=0.0.0.0:9229"
+fi
 
 custom_environment_variables=$(printf '%s,' "$@" | sed 's/,*$//g')
 
